@@ -12,3 +12,6 @@ pref("browser.tabs.closeWindowWithLastTab", false);
 pref("browser.warnOnQuitShortcut", false);
 // Disable the ability to detach a tab.
 pref("browser.tabs.allowTabDetach", false);
+// Make pop-ups open as tabs instead of new windows.
+pref("browser.link.open_newwindow", 3);
+pref("browser.link.open_newwindow.restriction", 0);
