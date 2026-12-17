@@ -2,42 +2,32 @@ name: Sync Upstream
 
 on:
   schedule:
-    # Every Sunday at 4:00 AM UTC
-    - cron: "0 4 * * 0"
-
+    - cron: "0 5 * * 0"
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   sync:
     runs-on: ubuntu-latest
-
     steps:
-      - name: Checkout repository
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
         with:
+          ref: master
           fetch-depth: 0
+          persist-credentials: false
 
-      - name: Configure Git
+      - name: Check whether upstream merges cleanly
+        shell: bash
         run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-
-      - name: Add upstream repository
-        run: |
-          git remote add upstream https://github.com/jlesage/docker-firefox.git
-
-      - name: Fetch upstream
-        run: |
-          git fetch upstream master
-
-      - name: Merge upstream
-        run: |
-          git checkout master
-          git merge upstream/master --no-edit
-
-      - name: Push changes
-        run: |
-          git push origin master
+          git fetch --no-tags https://github.com/jlesage/docker-firefox.git refs/heads/master
+          upstream=$(git rev-parse FETCH_HEAD)
+          if git merge-base --is-ancestor "$upstream" HEAD; then
+            echo "Already synced with upstream ($upstream)." >> "$GITHUB_STEP_SUMMARY"
+          elif git merge-tree --write-tree HEAD "$upstream"; then
+            echo "Upstream ($upstream) can be merged cleanly. Open a merge PR to update master." >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Upstream merge check failed for $upstream. See the step log for details and any conflicting files." >> "$GITHUB_STEP_SUMMARY"
+            exit 1
+          fi
